@@ -1,5 +1,5 @@
-/** The deployed Bun + Elysia backend on Render. Used in production when NEXT_PUBLIC_API_URL is not set. */
-const PRODUCTION_API = "https://monolith-4j33.onrender.com";
+/** The deployed Bun + Elysia backend on Railway. Used in production when NEXT_PUBLIC_API_URL is not set. */
+const PRODUCTION_API = "https://monolith-production-aedb8a4d.up.railway.app";
 
 // NEXT_PUBLIC_* values are inlined at build time, so changing the variable on Vercel needs a redeploy.
 export const API_URL = (
@@ -7,7 +7,7 @@ export const API_URL = (
 ).replace(/\/+$/, "");
 
 /**
- * Render's free tier puts the API to sleep after 15 idle minutes and it takes up to a minute to wake.
+ * Free hosting tiers (Render, Railway with sleep enabled) put the API to sleep and it can take up to a minute to wake.
  * Ping it as soon as a booking form appears so it is awake by the time the visitor presses send.
  */
 let woken: Promise<void> | null = null;

@@ -90,11 +90,17 @@ Secrets live only in environment variables. `.env` files are git-ignored; only t
 | `SMTP_HOST` / `SMTP_PORT` | no | Default `smtp.gmail.com` / `465`. |
 | `MAIL_DRY_RUN` | no | `true` logs emails instead of sending. Also on automatically when Gmail credentials are missing. |
 
+**Email providers.** Gmail SMTP is the default. Railway (Free, Trial and Hobby plans) and Render's free tier block
+outbound SMTP ports, so on those hosts set `MAIL_PROVIDER=brevo`, `BREVO_API_KEY` and `MAIL_FROM` (a sender
+verified in Brevo, your Gmail address works) to send over HTTPS instead. `resend` with `RESEND_API_KEY` is also
+supported. `RECIPIENT_EMAIL` and `FRONTEND_ORIGIN` are accepted as aliases for `AGENCY_EMAIL` and an extra
+`CORS_ORIGINS` entry. `GET /health` shows which provider is active.
+
 ### frontend/.env.local
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | recommended | Public URL of the backend, e.g. `https://monolith-4j33.onrender.com`. Defaults to that Render URL in production builds and `http://localhost:4000` in development. Baked in at build time, so redeploy after changing it. |
+| `NEXT_PUBLIC_API_URL` | recommended | Public URL of the backend, e.g. `https://monolith-production-aedb8a4d.up.railway.app`. Defaults to that Render URL in production builds and `http://localhost:4000` in development. Baked in at build time, so redeploy after changing it. |
 
 ## Backend API
 

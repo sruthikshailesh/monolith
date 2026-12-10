@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createApp } from "./app";
+import { config } from "./config";
 import type { Mail, Mailer } from "./mailer";
 
 function fakeMailer() {
@@ -116,5 +117,33 @@ describe("CORS", () => {
       }),
     );
     expect(res.headers.get("access-control-allow-origin")).toBe("https://monolith-web.vercel.app");
+  });
+});
+
+describe("HTTPS mail providers", () => {
+  const base = { ...config };
+  const calls: { url: string; init: RequestInit }[] = [];
+  const fakeFetch = (async (url: string, init: RequestInit) => {
+    calls.push({ url: String(url), init });
+    return new Response("{}", { status: 201 });
+  }) as unknown as typeof fetch;
+
+  test("brevo posts to the transactional API with the verified sender", async () => {
+    const { createMailer } = await import("./mailer");
+    const cfg = { ...base, dryRun: false, provider: "brevo" as const, brevoKey: "k", fromEmail: "me@example.com" };
+    await createMailer(cfg, fakeFetch).send({ to: "a@b.co", subject: "Hi", html: "<p>x</p>", text: "x", replyTo: "c@d.co" });
+    const last = calls.at(-1)!;
+    expect(last.url).toBe("https://api.brevo.com/v3/smtp/email");
+    const body = JSON.parse(String(last.init.body));
+    expect(body.sender.email).toBe("me@example.com");
+    expect(body.to[0].email).toBe("a@b.co");
+    expect(body.replyTo.email).toBe("c@d.co");
+  });
+
+  test("resend reports API errors clearly", async () => {
+    const { createMailer } = await import("./mailer");
+    const failing = (async () => new Response('{"message":"domain not verified"}', { status: 403 })) as unknown as typeof fetch;
+    const cfg = { ...base, dryRun: false, provider: "resend" as const, resendKey: "k", fromEmail: "me@example.com" };
+    await expect(createMailer(cfg, failing).send({ to: "a@b.co", subject: "Hi", html: "", text: "" })).rejects.toThrow(/Resend send failed: HTTP 403/);
   });
 });

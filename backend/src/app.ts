@@ -25,7 +25,7 @@ export function createApp(mailer: Mailer, opts: { rateLimit?: number } = {}) {
       return { ok: false, error: "Something went wrong. Please try again." };
     })
     .get("/", () => ({ name: "monolith-backend", ok: true }))
-    .get("/health", () => ({ ok: true, mail: config.dryRun ? "dry-run" : "smtp" }))
+    .get("/health", () => ({ ok: true, mail: config.dryRun ? "dry-run" : config.provider }))
     .post(
       "/api/bookings",
       async ({ body, set, request, server }) => {
@@ -41,12 +41,16 @@ export function createApp(mailer: Mailer, opts: { rateLimit?: number } = {}) {
         try {
           const agency = agencyEmail(booking);
           await mailer.send({ to: config.agencyEmail || booking.email, replyTo: booking.email, ...agency });
-          const visitor = visitorEmail(booking);
-          await mailer.send({ to: booking.email, ...visitor });
         } catch (err) {
           console.error("[api] Failed to send booking email:", (err as Error).message);
           set.status = 502;
           return { ok: false, error: "We could not send your request right now. Please try again shortly." };
+        }
+        // The request has reached the agency; a failed visitor confirmation is logged but not shown as a failure.
+        try {
+          await mailer.send({ to: booking.email, ...visitorEmail(booking) });
+        } catch (err) {
+          console.error("[api] Booking delivered, but the visitor confirmation failed:", (err as Error).message);
         }
         return { ok: true };
       },
