@@ -47,8 +47,8 @@ export default function ApartmentExplorer({ apartment }: { apartment: Apartment 
   }, [billing]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-      <div>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+      <div className="min-w-0">
         <div className="mb-3 flex items-center justify-between">
           <p className="eyebrow">Floor plan</p>
           <p className="text-xs text-white/40">Click a room to step inside</p>
@@ -61,12 +61,12 @@ export default function ApartmentExplorer({ apartment }: { apartment: Apartment 
         />
       </div>
 
-      <div ref={viewer}>
+      <div ref={viewer} className="min-w-0">
         <div className="mb-3 flex items-center justify-between">
           <p className="eyebrow">{room ? "360° room tour" : "3D apartment"}</p>
           <p className="text-xs text-white/40">{room ? "Drag to look around" : "Drag to orbit · scroll to zoom"}</p>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto pb-3" role="tablist" aria-label="Rooms">
+        <div className="flex gap-1.5 overflow-x-auto pb-3 sm:flex-wrap sm:overflow-visible" role="tablist" aria-label="Rooms">
           <Tab active={roomId === null} onClick={() => enterRoom(null)}>
             Overview
           </Tab>

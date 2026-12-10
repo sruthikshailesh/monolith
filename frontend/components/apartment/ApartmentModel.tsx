@@ -413,12 +413,18 @@ function Piece({ it, layout, c, mats, tier }: PieceProps) {
         <group>
           <B tile={1.6} m={mats.tile} p={[L - 0.14, 1.2, cz]} s={[0.02, 2.4, h + 0.4]} />
           <B tile={1.6} m={mats.tile} p={[cx, 1.2, T - 0.14]} s={[w + 0.3, 2.4, 0.02]} />
-          <RB m={mats.porcelain} p={[cx, 0.29, cz]} s={[w, 0.58, h]} radius={0.1} />
-          {/* basin: a recessed inner shell and a still water surface */}
-          <RB m={mats.basin} p={[cx, 0.5, cz]} s={[w - 0.12, 0.2, h - 0.12]} radius={0.08} />
-          <mesh position={[cx, 0.585, cz]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[w - 0.16, h - 0.16]} />
-            <meshPhysicalMaterial color="#d7e8ec" roughness={0.03} transparent opacity={0.35} />
+          {/* freestanding tub: a hollow shell (base + four rolled rims) with a water surface inside */}
+          <RB m={mats.porcelain} p={[cx, 0.12, cz]} s={[w, 0.24, h]} radius={0.1} />
+          {[-1, 1].map((sd) => (
+            <group key={sd}>
+              <RB m={mats.porcelain} p={[cx + sd * (w / 2 - 0.05), 0.31, cz]} s={[0.1, 0.58, h]} radius={0.045} />
+              <RB m={mats.porcelain} p={[cx, 0.31, cz + sd * (h / 2 - 0.05)]} s={[w, 0.58, 0.1]} radius={0.045} />
+            </group>
+          ))}
+          <RB m={mats.basin} p={[cx, 0.25, cz]} s={[w - 0.16, 0.04, h - 0.16]} radius={0.015} />
+          <mesh position={[cx, 0.44, cz]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[w - 0.18, h - 0.18]} />
+            <meshPhysicalMaterial color="#cfe4ea" roughness={0.02} transparent opacity={0.45} />
           </mesh>
           {/* floor-standing filler */}
           <C m={A} p={[R + 0.18, 0.5, cz]} r={0.018} h={1.0} />
