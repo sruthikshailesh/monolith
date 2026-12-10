@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+@theme {
+  --color-graphite-950: #0b0c0e;
+  --color-graphite-900: #111316;
+  --color-graphite-800: #1a1d21;
+  --color-graphite-700: #262a30;
+  --color-graphite-600: #3a3f47;
+  --color-stone-warm: #c9c2b6;
+  --color-glow: #ffb36b;
+  --color-gold: #d8b25a;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-graphite-950);
+  color: #e8e4dc;
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-glow);
+  color: #111;
+}
+
+.glass {
+  background: linear-gradient(140deg, rgba(34, 37, 42, 0.82), rgba(18, 20, 23, 0.78));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 20px 60px -20px rgba(0, 0, 0, 0.6);
+}
+
+.eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(232, 228, 220, 0.55);
+}
+
+/* Entrance animations */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px) scale(0.98);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-rise {
+  animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.animate-card-in {
+  animation: card-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.animate-pop-in {
+  animation: pop-in 0.22s ease-out both;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.9s ease,
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Page transitions (React <ViewTransition>) */
+::view-transition-old(.page-fade) {
+  animation: 260ms ease-in both page-out;
+}
+::view-transition-new(.page-fade) {
+  animation: 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 80ms both page-in;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+    filter: blur(4px);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(4px);
+  }
+}
+::view-transition-group(.morph) {
+  animation-duration: 450ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-rise,
+  .animate-card-in,
+  .animate-pop-in {
+    animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+}
+
+@keyframes loader {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+
+/* Floor plan arriving after the building floor "opens" on the homepage */
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: perspective(1400px) rotateX(38deg) scale(0.86) translateY(40px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}

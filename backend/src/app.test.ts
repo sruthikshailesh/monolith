@@ -1,0 +1,94 @@
+import { describe, expect, test } from "bun:test";
+import { createApp } from "./app";
+import type { Mail, Mailer } from "./mailer";
+
+function fakeMailer() {
+  const sent: Mail[] = [];
+  const mailer: Mailer = {
+    async send(m) {
+      sent.push(m);
+    },
+    async verify() {
+      return true;
+    },
+  };
+  return { sent, mailer };
+}
+
+const valid = {
+  name: "Asha Rao",
+  email: "asha@example.com",
+  phone: "+91 98765 43210",
+  preferredDate: "2027-01-15",
+  apartment: "L2-A",
+  message: "Evening <b>please</b>",
+};
+
+const post = (app: ReturnType<typeof createApp>, body: unknown) =>
+  app.handle(
+    new Request("http://localhost/api/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-forwarded-for": Math.random().toString() },
+      body: JSON.stringify(body),
+    }),
+  );
+
+describe("POST /api/bookings", () => {
+  test("sends an agency email and a visitor confirmation", async () => {
+    const { sent, mailer } = fakeMailer();
+    const res = await post(createApp(mailer), valid);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(sent).toHaveLength(2);
+    expect(sent[0].replyTo).toBe(valid.email);
+    expect(sent[1].to).toBe(valid.email);
+    expect(sent[0].html).toContain("&lt;b&gt;please&lt;/b&gt;");
+  });
+
+  test("includes the stay summary when present", async () => {
+    const { sent, mailer } = fakeMailer();
+    const res = await post(createApp(mailer), {
+      ...valid,
+      stay: { checkIn: "2027-01-10", checkOut: "2027-01-13", nights: 3, guests: 2, nightlyRate: 10250, total: 40000 },
+    });
+    expect(res.status).toBe(200);
+    expect(sent[0].subject).toContain("stay request");
+    expect(sent[1].text).toContain("3 nights");
+  });
+
+  test("rejects invalid input", async () => {
+    const { sent, mailer } = fakeMailer();
+    const res = await post(createApp(mailer), { ...valid, email: "nope" });
+    expect(res.status).toBe(422);
+    expect(sent).toHaveLength(0);
+  });
+
+  test("reports mail failures", async () => {
+    const mailer: Mailer = {
+      async send() {
+        throw new Error("smtp down");
+      },
+      async verify() {
+        return false;
+      },
+    };
+    const res = await post(createApp(mailer), valid);
+    expect(res.status).toBe(502);
+  });
+
+  test("rate limits repeated requests from one IP", async () => {
+    const { mailer } = fakeMailer();
+    const app = createApp(mailer, { rateLimit: 2 });
+    const send = () =>
+      app.handle(
+        new Request("http://localhost/api/bookings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-forwarded-for": "1.2.3.4" },
+          body: JSON.stringify(valid),
+        }),
+      );
+    expect((await send()).status).toBe(200);
+    expect((await send()).status).toBe(200);
+    expect((await send()).status).toBe(429);
+  });
+});

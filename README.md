@@ -1,0 +1,144 @@
+# Monolith · Living above the ordinary
+
+An interactive 3D website for **Monolith**, a fictional five-storey luxury residence. Visitors explore the building in 3D,
+pick a floor, watch it open up into a floor plan, step inside a fully furnished 3D apartment, take a 360° room tour,
+price a stay and book a viewing. Booking requests are emailed to the agency over Gmail SMTP, with an automatic
+confirmation to the visitor.
+
+Built for the Olentra Technologies Software Engineer Intern assignment.
+
+```
+monolith/
+├── frontend/   Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · React Three Fiber · drei · three.js
+└── backend/    Bun · Elysia · Nodemailer (Gmail SMTP with an app password)
+```
+
+## What the site does
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| 3D hero | `/` | Full-screen building drawn in code. Top menu (About, Contact) and **Book a viewing**. Scrolling lights the floors from Level 1 up to the Level 5 penthouses. Drag to orbit. |
+| Floor picker | `/` | Floor list on the left, or hover the building. Hovering shows a frosted widget with the floor's homes, areas, availability and nightly rate. Clicking lights that floor, dims the rest and shows a **Level N** card with **View floor plan**. |
+| Floor opens | `/` → `/floors/N` | The floors above lift away, the chosen floor slides out and its walls fold into a 3D plan; the camera tilts overhead and the page hands over to the 2D floor view. |
+| Floor view | `/floors/N` | Top-down plan of the floor (two homes and the lift core). Hover or tap a home for a card with type, area, bedrooms, bathrooms, balconies, aspect, price and availability. Sold homes are dimmed but still open. |
+| Apartment plan | `/floors/N/ID` (e.g. `/floors/2/L2-A`) | Detailed 2D plan drawn from the room layout, with room labels, sizes, furniture, doors and windows, key numbers and **Book a viewing**. |
+| 3D apartment + 360° tour | `/floors/N/ID` | A furnished 3D model of the apartment (oak floors, marble bathroom, L-shaped kitchen with island, sectional sofa, double bed, desk, wardrobe). Click a room on the plan, or a tab, and the camera flies in for a drag-to-look-around 360° view. Seven rooms, tabbed. |
+| Billing | **Proceed with this residence** | An animated side panel with the nightly rate (rises with every floor), check-in/out, guests and a live breakdown: nights × rate, cleaning, 5% service, 12% GST, total. Continues into the booking request. |
+| Contact / Book a viewing | Bottom of every page | Name, email, phone, preferred date, apartment and message. Sent to the Elysia backend, which emails the agency and sends the visitor a confirmation. |
+
+Extras: day / sunset / night lighting switch, smooth camera moves between steps, loading screens, page transitions
+(React `<ViewTransition>`), scroll-reveal animations, mobile layouts (tap-to-preview cards, bottom sheets), and
+`prefers-reduced-motion` support.
+
+**Pricing note.** Homes show both an availability status (for sale) and a nightly rate (for short stays), because the
+brief asked for both a viewing booking and a per-night billing step. Sold homes can be viewed but not booked for a stay.
+Rates: ₹8,500 a night on Level 1, rising ₹1,750 per floor to ₹15,500 on Level 5. All data lives in
+`frontend/lib/building.ts`.
+
+## Run it locally
+
+Requirements: [Bun](https://bun.sh) 1.1+ and Node.js 20+ (npm).
+
+```bash
+# 1. Backend (http://localhost:4000)
+cd backend
+cp .env.example .env        # fill in GMAIL_USER, GMAIL_APP_PASSWORD, AGENCY_EMAIL
+bun install
+bun run dev
+
+# 2. Frontend (http://localhost:3000), in a second terminal
+cd frontend
+cp .env.example .env.local  # NEXT_PUBLIC_API_URL=http://localhost:4000
+npm install
+npm run dev
+```
+
+Without Gmail credentials the backend starts in **dry-run mode**: requests succeed and the emails are printed to the
+console instead of sent, so the whole flow can be tried without an account.
+
+Checks:
+
+```bash
+cd backend && bun test && bun run typecheck
+cd frontend && npm run lint && npm run build
+```
+
+## Environment variables
+
+Secrets live only in environment variables. `.env` files are git-ignored; only the `.env.example` templates are committed.
+
+### backend/.env
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `GMAIL_USER` | yes | Gmail address that sends the emails. |
+| `GMAIL_APP_PASSWORD` | yes | 16-character Google **App Password** (not your normal password). Google Account → Security → 2-Step Verification → App passwords. |
+| `AGENCY_EMAIL` | no | Inbox that receives booking requests. Defaults to `GMAIL_USER`. |
+| `CORS_ORIGINS` | yes in production | Comma-separated frontend origins allowed to call the API, e.g. `https://monolith.vercel.app`. Defaults to `http://localhost:3000`. |
+| `PORT` | no | Port to listen on. Defaults to `4000`; hosting platforms usually set it. |
+| `MAIL_FROM_NAME` | no | Sender name. Defaults to `Monolith Residences`. |
+| `SMTP_HOST` / `SMTP_PORT` | no | Default `smtp.gmail.com` / `465`. |
+| `MAIL_DRY_RUN` | no | `true` logs emails instead of sending. Also on automatically when Gmail credentials are missing. |
+
+### frontend/.env.local
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | yes in production | Public URL of the backend, e.g. `https://monolith-api.onrender.com`. Defaults to `http://localhost:4000`. |
+
+## Backend API
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/health` | `{ ok: true, mail: "smtp" \| "dry-run" }` |
+| `POST` | `/api/bookings` | Body: `name`, `email`, `phone`, `preferredDate?`, `apartment?`, `message?`, `stay?` (`checkIn`, `checkOut`, `nights`, `guests`, `nightlyRate`, `total`). Validated with Elysia's `t` schema. Sends an HTML + text email to the agency (reply-to the visitor) and a confirmation to the visitor. Returns `{ ok: true }`, `422` on invalid input, `429` when rate-limited (5 requests per IP per 10 minutes), `502` if SMTP fails. |
+
+User input is HTML-escaped in the email templates. Tests in `backend/src/app.test.ts` cover sending, the stay summary,
+validation, SMTP failure and rate limiting with a fake mailer.
+
+## Deploy
+
+**Backend on Render** (Railway or Fly.io work the same way):
+
+1. New → Web Service → connect this repository. Root directory: `backend`.
+2. Runtime: Docker is not needed. Build command: `curl -fsSL https://bun.sh/install | bash && ~/.bun/bin/bun install`. Start command: `~/.bun/bin/bun src/index.ts`.
+   (On Railway, Bun is detected automatically: build `bun install`, start `bun src/index.ts`.)
+3. Add the environment variables: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `AGENCY_EMAIL`, and `CORS_ORIGINS` set to your Vercel URL.
+4. Deploy, then open `https://<your-backend>/health`. It should report `"mail": "smtp"`.
+
+**Frontend on Vercel:**
+
+1. New Project → import this repository. Root directory: `frontend`. Framework: Next.js (auto-detected).
+2. Environment variable: `NEXT_PUBLIC_API_URL` = your backend URL (no trailing slash).
+3. Deploy. Then make sure the backend's `CORS_ORIGINS` includes the final Vercel domain and redeploy the backend if you changed it.
+4. Submit the contact form on the live site and check both inboxes.
+
+## Architecture notes
+
+- **One source of truth.** `frontend/lib/building.ts` holds floors, apartments, the room layout, furniture positions,
+  walls with door and window openings, and pricing. The 3D building, the 2D plans, the 3D apartment and the billing
+  panel are all generated from it.
+- **3D building** (`components/home/BuildingScene.tsx`): concrete frames, staggered cantilevered balconies, wood slat
+  screens, glass railings with planters, a tall vertical wood strip, a recessed lobby on a planted podium with palms and
+  a crown. Each apartment has its own emissive material, animated in `useFrame` for the scroll reveal, hover, selection
+  and dimming. Lighting presets blend smoothly between day, sunset and night.
+- **3D apartment** (`components/apartment/ApartmentModel.tsx`): walls are built from the plan with real door and window
+  openings; furniture is modelled from simple geometry; floors use procedurally drawn oak and marble canvas textures;
+  soft shadows from a directional light. The camera director flies between the overview and hand-placed room viewpoints,
+  then hands control to OrbitControls set up as a look-around.
+- **Rendering.** Pages are statically prerendered (`generateStaticParams`); WebGL components load client-side with
+  `next/dynamic` so first paint is fast.
+- **Backend** (`backend/src`): `app.ts` builds the Elysia app around an injected mailer, which keeps it testable;
+  `mailer.ts` wraps Nodemailer (or the dry-run logger); `templates.ts` renders the emails; `rateLimit.ts` is a small
+  in-memory limiter.
+
+## Assets and credits
+
+- **No external 3D models, images or HDRIs are used.** The building, apartment, furniture and plants are built from
+  three.js primitives in code; wood and marble textures are drawn procedurally on a canvas at runtime.
+- The building's look was inspired by a reference image of a contemporary apartment tower, and the apartment layout by a
+  reference top-down render of a one-bedroom plan, both supplied privately for this assignment. Neither image is
+  included in the repository.
+- Fonts: [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) and
+  [Inter](https://fonts.google.com/specimen/Inter) via `next/font/google` (SIL Open Font License).
+- Libraries: Next.js, React, three.js, @react-three/fiber, @react-three/drei, Tailwind CSS, Elysia, Nodemailer (all MIT).
