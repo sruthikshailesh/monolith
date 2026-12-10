@@ -83,7 +83,12 @@ function smtpMailer(cfg: Config): Mailer {
 
 async function readError(res: Response) {
   const body = await res.text().catch(() => "");
-  return `HTTP ${res.status} ${body.slice(0, 300)}`;
+  let hint = "";
+  if (/unrecogni[sz]ed IP/i.test(body))
+    hint = " (Brevo blocks unknown server IPs: Brevo > Security > Authorised IPs > deactivate blocking, since Railway's IPs change)";
+  else if (res.status === 401) hint = " (check the API key: Brevo > SMTP & API > API keys)";
+  else if (/sender/i.test(body)) hint = " (MAIL_FROM must be a verified sender: Brevo > Senders)";
+  return `HTTP ${res.status} ${body.slice(0, 300)}${hint}`;
 }
 
 /** Brevo transactional email API. The sender (MAIL_FROM) must be verified under Brevo > Senders. */
