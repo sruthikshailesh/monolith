@@ -146,8 +146,19 @@ function WallLines({ wall }: { wall: Wall }) {
     return (
       <line x1={wall.x1} y1={wall.y1} x2={wall.x2} y2={wall.y2} stroke="#8fc6d6" strokeWidth={0.06} strokeDasharray="0.18 0.1" />
     );
+  const frontDoors = wall.exterior && horizontal && wall.y1 === 0 ? cuts.filter((o) => !o.window) : [];
   return (
     <g>
+      {/* front door swing: leaf opens into the entry, hinged on the left jamb */}
+      {frontDoors.map((o, i) => {
+        const r = o.to - o.from;
+        return (
+          <g key={`door${i}`}>
+            <line x1={o.from} y1={0} x2={o.from} y2={r} stroke="#f1ece2" strokeWidth={0.05} />
+            <path d={`M ${o.from} ${r} A ${r} ${r} 0 0 0 ${o.to} 0`} fill="none" stroke="rgba(241,236,226,0.5)" strokeWidth={0.03} strokeDasharray="0.08 0.06" />
+          </g>
+        );
+      })}
       {segs.map((s, i) => {
         const p1 = horizontal ? [s.a, wall.y1] : [wall.x1, s.a];
         const p2 = horizontal ? [s.b, wall.y1] : [wall.x1, s.b];

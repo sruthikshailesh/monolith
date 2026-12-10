@@ -44,7 +44,7 @@ export function Hdri({
 /** Post-processing used by both 3D scenes: ambient occlusion, gentle bloom on lit windows, AgX tone mapping. */
 export function PostFX({ ao = true, bloom = 0.6, aoRadius = 1.2, aoIntensity = 2.5 }: { ao?: boolean; bloom?: number; aoRadius?: number; aoIntensity?: number }) {
   return (
-    <EffectComposer multisampling={0} enableNormalPass={false}>
+    <EffectComposer multisampling={0} enableNormalPass={false} frameBufferType={THREE.HalfFloatType}>
       <>{ao && <N8AO aoRadius={aoRadius} intensity={aoIntensity} distanceFalloff={1} halfRes quality="medium" />}</>
       <Bloom mipmapBlur intensity={bloom} luminanceThreshold={0.85} luminanceSmoothing={0.2} />
       <ToneMapping mode={ToneMappingMode.AGX} />

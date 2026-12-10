@@ -294,6 +294,27 @@ function WallMesh({ wall, layout, c, mats, showCap }: { wall: Wall; layout: Layo
           </group>
         );
       })}
+      {/* front door: a solid leaf hinged on the left jamb, standing open into the entry */}
+      {wall.exterior &&
+        horizontal &&
+        fixed === 0 &&
+        (wall.openings ?? [])
+          .filter((o) => !o.window)
+          .map((o, i) => {
+            const leaf = o.to - o.from - 0.04;
+            const open = 1.25; // radians, about 72 degrees
+            return (
+              <group key={`d${i}`}>
+                <group position={[X(o.from + 0.02), 0, Z(0) + t / 2]} rotation={[0, -open, 0]}>
+                  <B m={mats.cab} p={[leaf / 2, (DOOR_H - 0.02) / 2, 0.025]} s={[leaf, DOOR_H - 0.02, 0.045]} />
+                  <B m={mats.accent} p={[leaf - 0.08, 1.05, 0.065]} s={[0.02, 0.32, 0.02]} />
+                </group>
+                {/* the shared lobby corridor outside the door */}
+                <B m={mats.wall} p={[X((o.from + o.to) / 2), WALL_H / 2, Z(0) - 1.6]} s={[o.to - o.from + 3, WALL_H, 0.1]} shadow={false} />
+                <B m={mats.concrete} p={[X((o.from + o.to) / 2), -0.01, Z(0) - 0.85]} s={[o.to - o.from + 3, 0.02, 1.5]} shadow={false} />
+              </group>
+            );
+          })}
       {/* door frames */}
       {(wall.openings ?? [])
         .filter((o) => !o.window)
@@ -1058,7 +1079,7 @@ const ROOM_VIEWS: Record<string, { eye: [number, number]; look: [number, number]
   kitchen: { eye: [4.4, 5.9], look: [6.8, 2.4] },
   bedroom: { eye: [3.6, 5.0], look: [1.0, 8.4] },
   bath: { eye: [2.4, 4.0], look: [0.6, 1.0] },
-  entry: { eye: [4.9, 1.7], look: [3.2, 0.2] },
+  entry: { eye: [3.0, 1.75], look: [5.0, 0.2] },
   laundry: { eye: [5.9, 1.7], look: [7.2, 0.4] },
   hall: { eye: [3.35, 4.1], look: [3.35, 0.8] },
   study: { eye: [8.0, 3.9], look: [10.6, 0.8] },
@@ -1140,7 +1161,34 @@ function Interior({ layout, tier, room }: { layout: Layout; tier: Tier; room: Ro
       {layout.furniture.map((it, i) => (
         <Piece key={i} it={it} layout={layout} c={c} mats={mats} tier={tier} />
       ))}
+      <RoomLights layout={layout} c={c} />
     </group>
+  );
+}
+
+/**
+ * The ceiling downlights switched on: one soft, shadowless warm-white fill per indoor room, scaled to
+ * the room's size, so every room reads evenly lit (like an evening viewing) on every floor.
+ */
+function RoomLights({ layout, c }: { layout: Layout; c: Coords }) {
+  return (
+    <>
+      {layout.rooms
+        .filter((r) => !OUTDOOR.has(r.id))
+        .map((r) => {
+          const area = r.w * r.h;
+          return (
+            <pointLight
+              key={r.id}
+              position={[c.X(r.x + r.w / 2), WALL_H - 0.35, c.Z(r.y + r.h / 2)]}
+              intensity={1.4 + area * 0.16}
+              distance={Math.max(r.w, r.h) * 1.5 + 1}
+              decay={1.6}
+              color="#fff1df"
+            />
+          );
+        })}
+    </>
   );
 }
 
@@ -1168,10 +1216,11 @@ export default function ApartmentModel({
       <color attach="background" args={["#121315"]} />
       <Suspense fallback={null}>
         {/* Interior HDRI for soft bounce light; outside the glass the city skyline when standing inside. */}
-        <Hdri name="apartment" intensity={inside ? 0.55 : 0.7} />
+        <Hdri name="apartment" intensity={inside ? 0.95 : 0.9} />
         {inside && <Hdri name="city" background="only" blur={0.03} backgroundIntensity={0.9} />}
       </Suspense>
-      <ambientLight intensity={0.08} />
+      {/* soft sky/bounce fill so rooms away from the windows never fall into darkness */}
+      <hemisphereLight args={["#fff8ee", "#c9b9a2", inside ? 0.55 : 0.45]} />
       <directionalLight
         position={[-5, 9, 11]}
         intensity={inside ? 3.2 : 2.6}

@@ -196,8 +196,9 @@ export const RESIDENCE: Layout = {
     f("vanity", 0.1, 2.2, 0.6, 1.3),
     f("toilet", 2.0, 3.0, 0.6, 0.45),
     f("cabinet", 0.1, 3.65, 0.9, 0.55),
-    f("console", 3.0, 0.1, 1.4, 0.45),
-    f("stool", 4.8, 0.8, 0.4, 0.4),
+    // Console and stool sit east of the front door (opening 3.3 to 4.3) so the door swings clear.
+    f("console", 4.45, 0.1, 1.05, 0.45),
+    f("stool", 4.75, 0.75, 0.4, 0.4),
     f("shelf", 5.7, 0.1, 1.8, 0.45),
     f("washer", 6.85, 1.2, 0.65, 0.6),
     f("tallUnits", 4.4, 1.95, 1.8, 0.65),
