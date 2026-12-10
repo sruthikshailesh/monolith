@@ -92,3 +92,29 @@ describe("POST /api/bookings", () => {
     expect((await send()).status).toBe(429);
   });
 });
+
+describe("CORS", () => {
+  test("parses origins: trims trailing slashes and supports wildcards", async () => {
+    const { parseOrigins } = await import("./config");
+    const [exact, wild] = parseOrigins("https://monolith-web.vercel.app/ , https://monolith-web-*.vercel.app");
+    expect(exact).toBe("https://monolith-web.vercel.app");
+    expect(wild).toBeInstanceOf(RegExp);
+    expect((wild as RegExp).test("https://monolith-web-git-main-abc123.vercel.app")).toBe(true);
+    expect((wild as RegExp).test("https://evil.com/monolith-web-x.vercel.app")).toBe(false);
+  });
+
+  test("answers the browser preflight for an allowed origin", async () => {
+    const { mailer } = fakeMailer();
+    const res = await createApp(mailer).handle(
+      new Request("http://localhost/api/bookings", {
+        method: "OPTIONS",
+        headers: {
+          Origin: "https://monolith-web.vercel.app",
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "content-type",
+        },
+      }),
+    );
+    expect(res.headers.get("access-control-allow-origin")).toBe("https://monolith-web.vercel.app");
+  });
+});

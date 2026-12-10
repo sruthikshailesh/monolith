@@ -84,7 +84,7 @@ Secrets live only in environment variables. `.env` files are git-ignored; only t
 | `GMAIL_USER` | yes | Gmail address that sends the emails. |
 | `GMAIL_APP_PASSWORD` | yes | 16-character Google **App Password** (not your normal password). Google Account → Security → 2-Step Verification → App passwords. |
 | `AGENCY_EMAIL` | no | Inbox that receives booking requests. Defaults to `GMAIL_USER`. |
-| `CORS_ORIGINS` | yes in production | Comma-separated frontend origins allowed to call the API, e.g. `https://monolith.vercel.app`. Defaults to `http://localhost:3000`. |
+| `CORS_ORIGINS` | yes in production | Comma-separated frontend origins allowed to call the API, no trailing slash. `*` works as a wildcard for Vercel previews, e.g. `https://monolith-web.vercel.app,https://monolith-web-*.vercel.app`. Defaults to localhost:3000 plus those two. |
 | `PORT` | no | Port to listen on. Defaults to `4000`; hosting platforms usually set it. |
 | `MAIL_FROM_NAME` | no | Sender name. Defaults to `Monolith Residences`. |
 | `SMTP_HOST` / `SMTP_PORT` | no | Default `smtp.gmail.com` / `465`. |
@@ -94,7 +94,7 @@ Secrets live only in environment variables. `.env` files are git-ignored; only t
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | yes in production | Public URL of the backend, e.g. `https://monolith-api.onrender.com`. Defaults to `http://localhost:4000`. |
+| `NEXT_PUBLIC_API_URL` | recommended | Public URL of the backend, e.g. `https://monolith-4j33.onrender.com`. Defaults to that Render URL in production builds and `http://localhost:4000` in development. Baked in at build time, so redeploy after changing it. |
 
 ## Backend API
 
@@ -121,6 +121,7 @@ validation, SMTP failure and rate limiting with a fake mailer.
 1. New Project → import this repository. Root directory: `frontend`. Framework: Next.js (auto-detected).
 2. Environment variable: `NEXT_PUBLIC_API_URL` = your backend URL (no trailing slash).
 3. Deploy. Then make sure the backend's `CORS_ORIGINS` includes the final Vercel domain and redeploy the backend if you changed it.
+4. Render's free tier sleeps after 15 idle minutes and needs up to a minute to wake. The booking form pings `/health` when it appears and retries for about 90 seconds, so the first request after a sleep still goes through.
 4. Submit the contact form on the live site and check both inboxes.
 
 ## Architecture notes

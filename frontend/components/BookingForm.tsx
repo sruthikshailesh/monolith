@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { FLOORS } from "@/lib/building";
-import { sendBooking, type StayRequest } from "@/lib/api";
+import { sendBooking, wakeServer, type StayRequest } from "@/lib/api";
 
 const input =
   "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/30 outline-none transition focus:border-glow/60 focus:bg-white/[0.07]";
@@ -25,6 +25,9 @@ export default function BookingForm({
   const [today, setToday] = useState<string | undefined>(undefined);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setToday(new Date().toISOString().slice(0, 10)), []);
+  useEffect(() => {
+    void wakeServer();
+  }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
