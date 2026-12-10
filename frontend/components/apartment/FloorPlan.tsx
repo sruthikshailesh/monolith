@@ -11,6 +11,8 @@ const FILL: Record<Room["kind"], string> = {
   laundry: "#242628",
 };
 
+const OUTDOOR_FILL: Record<string, string> = { balcony: "#24291f", terrace: "#24291f" };
+
 /** Simple top-down furniture symbols drawn from the shared furniture list. */
 function FurnitureGlyph({ it }: { it: Furniture }) {
   const stroke = "rgba(232,228,220,0.38)";
@@ -60,6 +62,64 @@ function FurnitureGlyph({ it }: { it: Furniture }) {
           ))}
         </g>
       );
+    case "armchair":
+    case "bench":
+      return <rect x={x} y={y} width={w} height={h} rx={0.12} fill="none" stroke={stroke} strokeWidth={sw} />;
+    case "bathtub":
+      return (
+        <g>
+          <rect x={x} y={y} width={w} height={h} rx={0.2} fill="none" stroke={stroke} strokeWidth={sw} />
+          <rect x={x + 0.1} y={y + 0.1} width={w - 0.2} height={h - 0.2} rx={0.15} fill="none" stroke={stroke} strokeWidth={sw / 2} />
+        </g>
+      );
+    case "piano":
+      return (
+        <path
+          d={`M ${x} ${y} H ${x + w} V ${y + h * 0.45} C ${x + w} ${y + h * 0.9} ${x + w * 0.55} ${y + h} ${x + w * 0.35} ${y + h} C ${x + w * 0.1} ${y + h} ${x} ${y + h * 0.8} ${x} ${y + h * 0.55} Z`}
+          fill="none"
+          stroke={stroke}
+          strokeWidth={sw}
+        />
+      );
+    case "outdoorTable":
+      return w > 1 ? (
+        <rect x={x} y={y} width={w} height={h} fill="none" stroke={stroke} strokeWidth={sw} />
+      ) : (
+        <circle cx={x + w / 2} cy={y + h / 2} r={w / 2} fill="none" stroke={stroke} strokeWidth={sw} />
+      );
+    case "diningTable":
+      return (
+        <g>
+          <rect x={x} y={y} width={w} height={h} fill="none" stroke={stroke} strokeWidth={sw} />
+          {Array.from({ length: Math.max(2, Math.round(Math.max(w, h) / 0.7)) }, (_, k) => {
+            const n = Math.max(2, Math.round(Math.max(w, h) / 0.7));
+            return h > w ? (
+              <g key={k}>
+                <rect x={x - 0.5} y={y + ((k + 0.5) * h) / n - 0.2} width={0.4} height={0.4} fill="none" stroke={stroke} strokeWidth={sw / 2} />
+                <rect x={x + w + 0.1} y={y + ((k + 0.5) * h) / n - 0.2} width={0.4} height={0.4} fill="none" stroke={stroke} strokeWidth={sw / 2} />
+              </g>
+            ) : null;
+          })}
+        </g>
+      );
+    case "lounger":
+      return (
+        <g>
+          <rect x={x} y={y} width={w} height={h} rx={0.08} fill="none" stroke={stroke} strokeWidth={sw} />
+          <line x1={x} x2={x + w} y1={y + Math.min(0.5, h * 0.3)} y2={y + Math.min(0.5, h * 0.3)} stroke={stroke} strokeWidth={sw / 2} />
+        </g>
+      );
+    case "planter":
+      return <rect x={x} y={y} width={w} height={h} fill="rgba(110,150,90,0.18)" stroke={stroke} strokeWidth={sw} />;
+    case "bookshelf":
+    case "wineCabinet":
+    case "wardrobe":
+      return (
+        <g>
+          <rect x={x} y={y} width={w} height={h} fill="none" stroke={stroke} strokeWidth={sw} />
+          <line x1={x} y1={y} x2={x + w} y2={y + h} stroke={stroke} strokeWidth={sw / 2} />
+        </g>
+      );
     default:
       return <rect x={x} y={y} width={w} height={h} fill="none" stroke={stroke} strokeWidth={sw} />;
   }
@@ -82,6 +142,10 @@ function WallLines({ wall }: { wall: Wall }) {
   }
   if (cur < end) segs.push({ a: cur, b: end, kind: "wall" });
   const t = wall.exterior ? 0.24 : 0.14;
+  if (wall.railing)
+    return (
+      <line x1={wall.x1} y1={wall.y1} x2={wall.x2} y2={wall.y2} stroke="#8fc6d6" strokeWidth={0.06} strokeDasharray="0.18 0.1" />
+    );
   return (
     <g>
       {segs.map((s, i) => {
@@ -224,7 +288,7 @@ export default function FloorPlan({
                       y={room.y}
                       width={room.w}
                       height={room.h}
-                      fill={isActive ? "#5a4228" : hoveredApartment === a.id ? "#3b3024" : FILL[room.kind]}
+                      fill={isActive ? "#5a4228" : hoveredApartment === a.id ? "#3b3024" : OUTDOOR_FILL[room.id] ?? FILL[room.kind]}
                       stroke="none"
                       className="transition-[fill] duration-200 group-hover:fill-[#4a3a28]"
                     />

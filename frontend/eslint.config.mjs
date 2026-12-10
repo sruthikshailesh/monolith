@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     // React Three Fiber mutates three.js objects inside useFrame by design.
-    files: ["components/home/BuildingScene.tsx", "components/apartment/ApartmentModel.tsx"],
+    files: ["components/home/*.tsx", "components/apartment/*.tsx", "components/three/*.tsx"],
     rules: { "react-hooks/immutability": "off" },
   },
   // Override default ignores of eslint-config-next.

@@ -81,6 +81,14 @@ export function ApartmentCard({ apt }: { apt: Floor["apartments"][number] }) {
         <Fact k="Aspect" v={apt.aspect} />
         <Fact k="Per night" v={formatINR(apt.nightlyRate)} />
       </dl>
+      <p className="mt-4 text-[11px] uppercase tracking-[0.18em] text-white/40">{apt.tier.name} finishes</p>
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {apt.tier.highlights.map((h) => (
+          <li key={h} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-white/70">
+            {h}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

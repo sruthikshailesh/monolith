@@ -4,7 +4,7 @@ export default function SiteHeader() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-graphite-950/70 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-        <Link href="/" className="font-display text-xl tracking-[0.42em] text-white/90 hover:text-white">
+        <Link href="/" className="font-display text-base !font-medium tracking-[0.5em] text-white/90 hover:text-white">
           MONOLITH
         </Link>
         <nav className="flex items-center gap-1 text-sm sm:gap-6">

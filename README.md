@@ -17,18 +17,28 @@ monolith/
 
 | Step | Where | What happens |
 | --- | --- | --- |
-| 3D hero | `/` | Full-screen building drawn in code. Top menu (About, Contact) and **Book a viewing**. Scrolling lights the floors from Level 1 up to the Level 5 penthouses. Drag to orbit. |
+| 3D hero | `/` | Full-screen building in a city block (neighbouring towers, a tree-lined avenue with streetlights and traffic, a pocket park), lit by real HDRI skies. Top menu (About, Contact) and **Book a viewing**. Scrolling lights the floors from Level 1 up to the Level 5 penthouses. Drag to orbit. |
 | Floor picker | `/` | Floor list on the left, or hover the building. Hovering shows a frosted widget with the floor's homes, areas, availability and nightly rate. Clicking lights that floor, dims the rest and shows a **Level N** card with **View floor plan**. |
 | Floor opens | `/` → `/floors/N` | The floors above lift away, the chosen floor slides out and its walls fold into a 3D plan; the camera tilts overhead and the page hands over to the 2D floor view. |
 | Floor view | `/floors/N` | Top-down plan of the floor (two homes and the lift core). Hover or tap a home for a card with type, area, bedrooms, bathrooms, balconies, aspect, price and availability. Sold homes are dimmed but still open. |
 | Apartment plan | `/floors/N/ID` (e.g. `/floors/2/L2-A`) | Detailed 2D plan drawn from the room layout, with room labels, sizes, furniture, doors and windows, key numbers and **Book a viewing**. |
-| 3D apartment + 360° tour | `/floors/N/ID` | A furnished 3D model of the apartment (oak floors, marble bathroom, L-shaped kitchen with island, sectional sofa, double bed, desk, wardrobe). Click a room on the plan, or a tab, and the camera flies in for a drag-to-look-around 360° view. Seven rooms, tabbed. |
+| 3D apartment + 360° tour | `/floors/N/ID` | A furnished 3D model of the apartment with scanned PBR floors, real furniture models, ceilings with downlights, curtains, art and soft shadows. Click a room on the plan, or a tab, and the camera flies in for a drag-to-look-around 360° view (6 to 9 rooms, tabbed). Each floor has its own design tier (below). |
 | Billing | **Proceed with this residence** | An animated side panel with the nightly rate (rises with every floor), check-in/out, guests and a live breakdown: nights × rate, cleaning, 5% service, 12% GST, total. Continues into the booking request. |
 | Contact / Book a viewing | Bottom of every page | Name, email, phone, preferred date, apartment and message. Sent to the Elysia backend, which emails the agency and sends the visitor a confirmation. |
 
 Extras: day / sunset / night lighting switch, smooth camera moves between steps, loading screens, page transitions
 (React `<ViewTransition>`), scroll-reveal animations, mobile layouts (tap-to-preview cards, bottom sheets), and
 `prefers-reduced-motion` support.
+
+**Floor tiers.** The design gets richer as the nightly rate rises:
+
+| Level | Tier | Rate / night | What changes |
+| --- | --- | --- | --- |
+| 1 | Essential | ₹8,500 | Light oak floors, matte black fittings, walk-in shower |
+| 2 | Classic | ₹10,250 | Natural oak parquet, reading armchair, bedroom bookshelf |
+| 3 | Signature | ₹12,000 | Walnut floors, brushed brass, upholstered bed bench |
+| 4 | Prestige | ₹13,750 | Herringbone oak, freestanding bathtub, wine cabinet, private balcony |
+| 5 | Penthouse | ₹15,500 | Travertine floors, gold accents, baby grand piano, chandeliers, extra study and formal dining room, 11 × 2.6 m sky terrace (about 45% more space) |
 
 **Pricing note.** Homes show both an availability status (for sale) and a nightly rate (for short stays), because the
 brief asked for both a viewing booking and a per-night billing step. Sold homes can be viewed but not booked for a stay.
@@ -119,13 +129,16 @@ validation, SMTP failure and rate limiting with a fake mailer.
   walls with door and window openings, and pricing. The 3D building, the 2D plans, the 3D apartment and the billing
   panel are all generated from it.
 - **3D building** (`components/home/BuildingScene.tsx`): concrete frames, staggered cantilevered balconies, wood slat
-  screens, glass railings with planters, a tall vertical wood strip, a recessed lobby on a planted podium with palms and
+  screens, glass railings with planters, a tall vertical wood strip, a recessed lobby on a planted podium with shrubs and
   a crown. Each apartment has its own emissive material, animated in `useFrame` for the scroll reveal, hover, selection
   and dimming. Lighting presets blend smoothly between day, sunset and night.
-- **3D apartment** (`components/apartment/ApartmentModel.tsx`): walls are built from the plan with real door and window
-  openings; furniture is modelled from simple geometry; floors use procedurally drawn oak and marble canvas textures;
-  soft shadows from a directional light. The camera director flies between the overview and hand-placed room viewpoints,
-  then hands control to OrbitControls set up as a look-around.
+- **3D apartment** (`components/apartment/ApartmentModel.tsx`): walls, skirting, door frames, windows and curtains
+  are built from the plan's wall list; built-ins (kitchen, wardrobe, bath, bed, bookshelves, piano) are modelled in code
+  so they fit to the centimetre; loose furniture, plants and lamps are Poly Haven glTF models. Materials come from the
+  floor's tier. Ceilings and downlights appear when you step into a room. Lighting is an interior HDRI plus a sun
+  through the windows, with N8AO ambient occlusion, bloom and AgX tone mapping (`components/three/shared.tsx`).
+- **Surroundings** (`components/home/Surroundings.tsx`): towers, road, sidewalks, trees, streetlights and cars, kept
+  outside the orbit path so the camera never clips them. Tower windows glow at dusk and night.
 - **Rendering.** Pages are statically prerendered (`generateStaticParams`); WebGL components load client-side with
   `next/dynamic` so first paint is fast.
 - **Backend** (`backend/src`): `app.ts` builds the Elysia app around an injected mailer, which keeps it testable;
@@ -134,11 +147,21 @@ validation, SMTP failure and rate limiting with a fake mailer.
 
 ## Assets and credits
 
-- **No external 3D models, images or HDRIs are used.** The building, apartment, furniture and plants are built from
-  three.js primitives in code; wood and marble textures are drawn procedurally on a canvas at runtime.
+All third-party assets are **CC0 (public domain)** from [Poly Haven](https://polyhaven.com), optimised for the web
+(meshopt geometry, 512 px WebP textures for models, 1k WebP for surfaces):
+
+- 3D models in `frontend/public/models/`: modern_arm_chair_01, mid_century_lounge_chair, modern_coffee_table_01,
+  coffee_table_round_01, side_table_01, potted_plant_01, potted_plant_02, potted_plant_04, modern_ceiling_lamp_01,
+  Chandelier_03, ceramic_vase_01, dining_chair_02, modern_wooden_cabinet, street_lamp_01, shrub_02, tree_small_02.
+- Textures in `frontend/public/textures/`: laminate_floor_02, rectangular_parquet, wood_floor, herringbone_parquet,
+  marble_01, long_white_tiles, concrete_slab_wall, white_plaster_02, asphalt_02, large_floor_tiles_02, leafy_grass,
+  wood_floor_deck.
+- HDRIs (city, sunset, night, apartment): Poly Haven skies packaged by [`@pmndrs/assets`](https://github.com/pmndrs/assets) (CC0).
+- Everything else (building, kitchen, wardrobe, bed, bath, piano, cars, neighbour towers, marble veining, fabric weave,
+  wood slats, window grids, artwork) is modelled or drawn procedurally in code.
 - The building's look was inspired by a reference image of a contemporary apartment tower, and the apartment layout by a
   reference top-down render of a one-bedroom plan, both supplied privately for this assignment. Neither image is
   included in the repository.
-- Fonts: [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) and
-  [Inter](https://fonts.google.com/specimen/Inter) via `next/font/google` (SIL Open Font License).
-- Libraries: Next.js, React, three.js, @react-three/fiber, @react-three/drei, Tailwind CSS, Elysia, Nodemailer (all MIT).
+- Fonts: [Manrope](https://fonts.google.com/specimen/Manrope) (display) and
+  [Inter](https://fonts.google.com/specimen/Inter) (body) via `next/font/google` (SIL Open Font License).
+- Libraries: Next.js, React, three.js, @react-three/fiber, @react-three/drei, @react-three/postprocessing, Tailwind CSS, Elysia, Nodemailer (all MIT).

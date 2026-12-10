@@ -9,7 +9,7 @@ import type { Apartment } from "@/lib/building";
 const ApartmentModel = dynamic(() => import("./ApartmentModel"), { ssr: false });
 
 // Rooms offered as tabs in the 360° tour (all rooms except the small hall).
-const TOUR_ORDER = ["living", "kitchen", "bedroom", "bath", "entry", "laundry"];
+const TOUR_ORDER = ["living", "kitchen", "dining", "study", "bedroom", "bath", "balcony", "terrace", "entry", "laundry"];
 
 export default function ApartmentExplorer({ apartment }: { apartment: Apartment }) {
   const rooms = TOUR_ORDER.map((id) => apartment.layout.rooms.find((r) => r.id === id)!).filter(Boolean);
@@ -77,7 +77,7 @@ export default function ApartmentExplorer({ apartment }: { apartment: Apartment 
           ))}
         </div>
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/10 bg-[#121315] touch-none">
-          <ApartmentModel layout={apartment.layout} room={room} onReady={() => setReady(true)} />
+          <ApartmentModel layout={apartment.layout} tier={apartment.tier} room={room} onReady={() => setReady(true)} />
           {!ready && (
             <div className="absolute inset-0 flex items-center justify-center">
               <p className="eyebrow animate-pulse">Furnishing the apartment…</p>

@@ -6,7 +6,7 @@ export default function SiteFooter() {
     <footer className="border-t border-white/10 bg-graphite-950">
       <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 text-sm text-white/50 sm:grid-cols-3 sm:px-8">
         <div>
-          <p className="font-display text-lg tracking-[0.42em] text-white/80">MONOLITH</p>
+          <p className="font-display text-base !font-medium tracking-[0.5em] text-white/80">MONOLITH</p>
           <p className="mt-2">Living above the ordinary.</p>
         </div>
         <div>

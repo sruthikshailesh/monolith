@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,7 +15,16 @@ export async function generateMetadata({ params }: PageProps<"/floors/[floor]">)
   return { title: f ? `Level ${f.level}` : "Floor" };
 }
 
-export default async function FloorPage({ params }: PageProps<"/floors/[floor]">) {
+// The page body reads URL params, so it streams inside Suspense; the shared App Shell stays instant.
+export default function FloorPage({ params }: PageProps<"/floors/[floor]">) {
+  return (
+    <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+      <FloorPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function FloorPageContent({ params }: { params: PageProps<"/floors/[floor]">["params"] }) {
   const { floor: floorParam } = await params;
   const floor = getFloor(floorParam);
   if (!floor) notFound();
@@ -23,11 +33,16 @@ export default async function FloorPage({ params }: PageProps<"/floors/[floor]">
 
   return (
     <div className="mx-auto max-w-7xl px-5 pb-24 pt-28 sm:px-8">
-      <nav className="text-sm text-white/50" aria-label="Breadcrumb">
-        <Link href="/" className="hover:text-white">
-          Monolith
-        </Link>{" "}
-        / <span className="text-white/80">Level {floor.level}</span>
+      <nav className="flex items-center justify-between text-sm text-white/50" aria-label="Breadcrumb">
+        <span>
+          <Link href="/" className="hover:text-white">
+            Monolith
+          </Link>{" "}
+          / <span className="text-white/80">Level {floor.level}</span>
+        </span>
+        <Link href="/#residences" className="rounded-full border border-white/15 px-4 py-1.5 text-white/70 transition hover:border-white/40 hover:text-white">
+          ← Back to the building
+        </Link>
       </nav>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
         <div className="animate-rise">

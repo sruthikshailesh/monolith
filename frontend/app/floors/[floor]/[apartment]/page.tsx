@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,7 +17,16 @@ export async function generateMetadata({ params }: PageProps<"/floors/[floor]/[a
   return { title: a ? `${a.id} · ${a.type}` : "Apartment" };
 }
 
-export default async function ApartmentPage({ params }: PageProps<"/floors/[floor]/[apartment]">) {
+// The page body reads URL params, so it streams inside Suspense; the shared App Shell stays instant.
+export default function ApartmentPage({ params }: PageProps<"/floors/[floor]/[apartment]">) {
+  return (
+    <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+      <ApartmentPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ApartmentPageContent({ params }: { params: PageProps<"/floors/[floor]/[apartment]">["params"] }) {
   const { floor, apartment: id } = await params;
   const apartment = getApartment(floor, id);
   if (!apartment) notFound();
@@ -71,6 +81,18 @@ export default async function ApartmentPage({ params }: PageProps<"/floors/[floo
             </div>
           ))}
         </dl>
+
+        <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <p className={`eyebrow ${isPenthouse(apartment) ? "!text-gold" : ""}`}>{apartment.tier.name} tier · Level {apartment.floor} design</p>
+          <p className="mt-2 text-white/80">{apartment.tier.summary}</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {apartment.tier.highlights.map((h) => (
+              <li key={h} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/70">
+                {h}
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <div className="mt-10">
           <ApartmentExplorer apartment={apartment} />

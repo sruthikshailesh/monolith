@@ -34,6 +34,9 @@ function FloorWidget({ level, x, y }: { level: number; x: number; y: number }) {
         <p className={`eyebrow ${gold ? "!text-gold" : ""}`}>Level {String(level).padStart(2, "0")}</p>
         <p className="font-display mt-1 text-2xl text-white">{floor.name}</p>
         <p className="mt-1 text-xs text-white/55">{floor.tagline}</p>
+        <p className={`mt-2 text-xs ${gold ? "text-gold" : "text-white/70"}`}>
+          {floor.apartments[0].tier.name} tier · {floor.apartments[0].tier.summary}
+        </p>
         <p className="mt-3 text-sm text-white/80">
           {floor.apartments.length} residences · <span className="text-glow">{avail} available</span>
         </p>
@@ -117,6 +120,28 @@ export default function HomeExperience() {
     [opening],
   );
 
+  const openTimer = useRef<number | undefined>(undefined);
+
+  // Next.js keeps visited pages alive (React <Activity>) so Back restores them instantly. Effects
+  // re-run when the page is shown again, so reset the "opening" transition here; otherwise the
+  // building would come back with its floors still lifted and the UI hidden.
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setOpening(null);
+    setSelected(null);
+    setHovered(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    const onPageShow = () => {
+      setOpening(null);
+      setSelected(null);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.clearTimeout(openTimer.current);
+    };
+  }, []);
+
   const openFloor = useCallback(
     (level: number | null) => {
       if (level === null || opening !== null) return;
@@ -124,7 +149,7 @@ export default function HomeExperience() {
       setSelected(level);
       setOpening(level);
       // Let the "floor opens" animation play, then hand over to the floor plan page.
-      window.setTimeout(() => startTransition(() => router.push(`/floors/${level}`)), 1500);
+      openTimer.current = window.setTimeout(() => startTransition(() => router.push(`/floors/${level}`)), 1500);
     },
     [opening, router],
   );
@@ -157,7 +182,7 @@ export default function HomeExperience() {
         </div>
 
         {/* vignette */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(11,12,14,0.85)_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(11,12,14,0.6)_100%)]" />
 
         {/* Hero title */}
         <div
@@ -165,10 +190,10 @@ export default function HomeExperience() {
           style={{ opacity: showUi ? titleOpacity : 0 }}
         >
           <p className="eyebrow animate-rise">A residence in five levels</p>
-          <h1 className="font-display animate-rise mt-4 text-6xl font-light tracking-[0.35em] text-white sm:text-8xl md:text-9xl [animation-delay:150ms]">
+          <h1 className="font-display animate-rise mt-4 [text-shadow:0_2px_30px_rgba(0,0,0,0.45)] text-5xl !font-extralight tracking-[0.42em] text-white sm:text-7xl md:text-8xl [animation-delay:150ms]">
             MONOLITH
           </h1>
-          <p className="font-display animate-rise mt-4 text-xl italic text-white/70 sm:text-2xl [animation-delay:300ms]">
+          <p className="font-display animate-rise mt-5 text-lg text-white/70 sm:text-2xl [animation-delay:300ms]">
             Living above the ordinary.
           </p>
           <p className="eyebrow animate-rise mt-16 [animation-delay:600ms]">Scroll to light the building</p>
@@ -278,7 +303,7 @@ export default function HomeExperience() {
             ready ? "pointer-events-none opacity-0" : "opacity-100"
           }`}
         >
-          <p className="font-display text-3xl tracking-[0.4em] text-white/80">MONOLITH</p>
+          <p className="font-display text-2xl !font-extralight tracking-[0.5em] text-white/80">MONOLITH</p>
           <div className="mt-6 h-px w-40 overflow-hidden bg-white/10">
             <div className="h-full w-1/2 animate-[loader_1.2s_ease-in-out_infinite] bg-glow" />
           </div>
